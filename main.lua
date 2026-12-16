@@ -12,12 +12,22 @@ function love.load()
   player.sprite = love.graphics.newImage("sprites/sprite.png")
   background = love.graphics.newImage("sprites/background.png")
   enemies.sprite = love.graphics.newImage("sprites/enemy.png")
+  bullets.sprite = love.graphics.newImage("sprites/bullet.png")
   spawntimer = 3
   score = 0
-  hpbar_fullwidth = 50
-  hpbar_width = 50
+  hpbar_fullwidth = 100
+  hpbar_width = 100
   vulnertimer = 0.5
   paused = false
+
+  shot = love.audio.newSource("sfx/shot.wav","static")
+  shot:setVolume(0.1)
+  hurt = love.audio.newSource("sfx/hurt.wav", "static")
+  hurt:setVolume(0.1)
+  soundtrack = love.audio.newSource("music/soundtrack.wav", "stream")
+  soundtrack:setVolume(0.1)
+  soundtrack:setLooping(true)
+  soundtrack:play()
 end
 
 function love.update(dt)
@@ -40,6 +50,7 @@ function love.update(dt)
   mousedx = love.mouse.getX() - player.x
   mousedy = love.mouse.getY() - player.y
   angle = math.atan2(mousedy, mousedx)
+
   dirbulletx = math.cos(angle)
   dirbullety = math.sin(angle)
 
@@ -78,9 +89,10 @@ function love.update(dt)
     enemy.y = enemy.y + enemdiry * enemy.speed * dt
     enemy.dir = math.atan2(enemdiry,enemdirx)
     if distance< 30 and vulnertimer < 0 then
-      player.hp = player.hp-10
+      player.hp = player.hp-25
       hpbar_width = (player.hp/maxhp)*hpbar_fullwidth
       vulnertimer = 0.5
+      love.audio.play(hurt)
       if player.hp < 0 or player.hp == 0 then
         game_end()
       end
@@ -88,6 +100,14 @@ function love.update(dt)
   end
   if vulnertimer > 0 then
     vulnertimer = vulnertimer - dt
+  end
+
+  if player.hp > 75 then
+    hpcolor = {0,1,0,1}
+  elseif player.hp > 25 then
+    hpcolor = {1,1,0,1}
+  else
+    hpcolor = {1,0,0,1}
   end
 end
 
@@ -97,13 +117,13 @@ function love.draw()
   love.graphics.draw(player.sprite,player.x,player.y, angle, 3,3,8,8)
   love.graphics.print("Use the arrow keys to move, click to shoot", 10, 10)
   love.graphics.print(score,10,50,0,3,3)
-  love.graphics.setColor(1,0,0,1)
-  love.graphics.rectangle("fill",400,0,hpbar_width,10)
+  love.graphics.setColor(hpcolor)
+  love.graphics.rectangle("fill",400,20,hpbar_width,30)
   love.graphics.setColor(0,0,0,1)
-  love.graphics.rectangle("line", 400,0,50,10)
+  love.graphics.rectangle("line", 400,20,100,30)
   love.graphics.setColor(1,1,1,1)
   for index, bullet in ipairs(bullets) do
-    love.graphics.circle("fill",bullet.x, bullet.y, 5)
+    love.graphics.draw(bullets.sprite,bullet.x, bullet.y,bullet.dir,2,2,8,8)
   end
   for index, enemy in ipairs(enemies) do
     love.graphics.draw(enemies.sprite,enemy.x,enemy.y,enemy.dir,3,3,8,8)
@@ -125,6 +145,8 @@ function love.mousepressed(x, y, button, istouch, presses)
   }
   if button == 1 then
     table.insert(bullets, bullet)
+    bullet.dir = math.atan2(bullet.vy,bullet.vx)
+    love.audio.play(shot)
   end
 end
 
