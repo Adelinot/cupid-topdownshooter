@@ -6,14 +6,24 @@ function love.load()
   bulletspeed = 300
   player.x=400
   player.y = 200
+  player.hp = 100
+  maxhp = 100
   x, y = 400, 300
   player.sprite = love.graphics.newImage("sprites/sprite.png")
   background = love.graphics.newImage("sprites/background.png")
+  enemies.sprite = love.graphics.newImage("sprites/enemy.png")
   spawntimer = 3
   score = 0
+  hpbar_fullwidth = 50
+  hpbar_width = 50
+  vulnertimer = 0.5
+  paused = false
 end
 
 function love.update(dt)
+  if paused then
+    return
+  end
   -- Runs every frame. dt is the time since the last frame, in seconds.
   local speed = 150
   spawntimer = spawntimer - dt
@@ -66,6 +76,18 @@ function love.update(dt)
     enemdiry = enemdy/distance
     enemy.x = enemy.x + enemdirx * enemy.speed * dt
     enemy.y = enemy.y + enemdiry * enemy.speed * dt
+    enemy.dir = math.atan2(enemdiry,enemdirx)
+    if distance< 30 and vulnertimer < 0 then
+      player.hp = player.hp-10
+      hpbar_width = (player.hp/maxhp)*hpbar_fullwidth
+      vulnertimer = 0.5
+      if player.hp < 0 or player.hp == 0 then
+        game_end()
+      end
+    end
+  end
+  if vulnertimer > 0 then
+    vulnertimer = vulnertimer - dt
   end
 end
 
@@ -75,11 +97,16 @@ function love.draw()
   love.graphics.draw(player.sprite,player.x,player.y, angle, 3,3,8,8)
   love.graphics.print("Use the arrow keys to move, click to shoot", 10, 10)
   love.graphics.print(score,10,50,0,3,3)
+  love.graphics.setColor(1,0,0,1)
+  love.graphics.rectangle("fill",400,0,hpbar_width,10)
+  love.graphics.setColor(0,0,0,1)
+  love.graphics.rectangle("line", 400,0,50,10)
+  love.graphics.setColor(1,1,1,1)
   for index, bullet in ipairs(bullets) do
     love.graphics.circle("fill",bullet.x, bullet.y, 5)
   end
   for index, enemy in ipairs(enemies) do
-    love.graphics.circle("fill",enemy.x,enemy.y,15)
+    love.graphics.draw(enemies.sprite,enemy.x,enemy.y,enemy.dir,3,3,8,8)
   end
 end
 
@@ -110,3 +137,11 @@ function spawnenemy()
   }
   table.insert(enemies,enemy)
 end
+
+function game_end()
+  paused = true
+  love.graphics.setColor(0,0,0,1)
+  love.graphics.rectangle("fill", 0,0,800,600)
+  love.graphics.print("!GAME OVER!", 400, 300,0,5,5)
+end
+
