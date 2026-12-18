@@ -12,11 +12,13 @@ function love.load()
   player.sprite = love.graphics.newImage("sprites/sprite.png")
   background = love.graphics.newImage("sprites/background.png")
   enemies.sprite = love.graphics.newImage("sprites/enemy.png")
+  enemies.bigsprite = love.graphics.newImage("sprites/bigenemy.png")
   bullets.sprite = love.graphics.newImage("sprites/bullet.png")
+  cursor = love.graphics.newImage("sprites/cursor.png")
   spawntimer = 3
   score = 0
-  hpbar_fullwidth = 100
-  hpbar_width = 100
+  hpbar_fullwidth = 200
+  hpbar_width = 200
   vulnertimer = 0.5
   paused = false
 
@@ -28,6 +30,9 @@ function love.load()
   soundtrack:setVolume(0.1)
   soundtrack:setLooping(true)
   soundtrack:play()
+
+  cursor_angle = 0
+
 end
 
 function love.update(dt)
@@ -38,14 +43,20 @@ function love.update(dt)
   local speed = 150
   spawntimer = spawntimer - dt
   if spawntimer < 0 then
-    spawnenemy()
-    spawntimer = 1
+    bigenemychance = math.random(1,100)
+    if bigenemychance > 10 then
+      spawnenemy()
+    else
+      bigenemy = true
+      spawnenemy()
+    end
+    spawntimer = 0.5
   end
 
-  if love.keyboard.isDown("left") then player.x = player.x - speed * dt end
-  if love.keyboard.isDown("right") then player.x = player.x + speed * dt end
-  if love.keyboard.isDown("up") then player.y = player.y - speed * dt end
-  if love.keyboard.isDown("down") then player.y = player.y + speed * dt end
+  if love.keyboard.isDown("left") or love.keyboard.isDown("a") then player.x = player.x - speed * dt end
+  if love.keyboard.isDown("right") or love.keyboard.isDown("d") then player.x = player.x + speed * dt end
+  if love.keyboard.isDown("up") or love.keyboard.isDown("w") then player.y = player.y - speed * dt end
+  if love.keyboard.isDown("down") or love.keyboard.isDown("s") then player.y = player.y + speed * dt end
 
   mousedx = love.mouse.getX() - player.x
   mousedy = love.mouse.getY() - player.y
@@ -88,18 +99,18 @@ function love.update(dt)
     enemy.x = enemy.x + enemdirx * enemy.speed * dt
     enemy.y = enemy.y + enemdiry * enemy.speed * dt
     enemy.dir = math.atan2(enemdiry,enemdirx)
+
     if distance< 30 and vulnertimer < 0 then
-      player.hp = player.hp-25
+      player.hp = player.hp-20
       hpbar_width = (player.hp/maxhp)*hpbar_fullwidth
-      vulnertimer = 0.5
+      vulnertimer = 1
       love.audio.play(hurt)
       if player.hp < 0 or player.hp == 0 then
         game_end()
       end
     end
-  end
-  if vulnertimer > 0 then
     vulnertimer = vulnertimer - dt
+
   end
 
   if player.hp > 75 then
@@ -108,6 +119,11 @@ function love.update(dt)
     hpcolor = {1,1,0,1}
   else
     hpcolor = {1,0,0,1}
+  end
+
+  cursor_angle = cursor_angle + 0.01
+  if cursor_angle > 360 then
+    cursor_angle = 0
   end
 end
 
@@ -120,14 +136,20 @@ function love.draw()
   love.graphics.setColor(hpcolor)
   love.graphics.rectangle("fill",400,20,hpbar_width,30)
   love.graphics.setColor(0,0,0,1)
-  love.graphics.rectangle("line", 400,20,100,30)
+  love.graphics.rectangle("line", 400,20,200,30)
   love.graphics.setColor(1,1,1,1)
   for index, bullet in ipairs(bullets) do
     love.graphics.draw(bullets.sprite,bullet.x, bullet.y,bullet.dir,2,2,8,8)
   end
   for index, enemy in ipairs(enemies) do
-    love.graphics.draw(enemies.sprite,enemy.x,enemy.y,enemy.dir,3,3,8,8)
+    if isbig then
+      love.graphics.draw(enemies.bigsprite,enemy.x,enemy.y,enemy.dir,3,3,16,16)
+    else
+      love.graphics.draw(enemies.sprite,enemy.x,enemy.y,enemy.dir,3,3,8,8)
+    end
   end
+
+  love.graphics.draw(cursor, love.mouse.getX(), love.mouse.getY(),cursor_angle, 3,3,16,16)
 end
 
 function love.keypressed(key)
@@ -151,12 +173,24 @@ function love.mousepressed(x, y, button, istouch, presses)
 end
 
 function spawnenemy()
-  enemy = {
-    x= math.random(0,800),
-    y = math.random(0,600),
-    speed = 100,
-    health = 100,
-  }
+  if bigenemy then
+    enemy = {
+      isbig = true,
+      x= math.random(0,800),
+      y = math.random(0,600),
+      speed = 150,
+      health = 200
+    }
+    bigenemy = false
+  else
+    enemy = {
+      isbig = false,
+      x= math.random(0,800),
+      y = math.random(0,600),
+      speed = 100,
+      health = 100,
+    }
+  end
   table.insert(enemies,enemy)
 end
 
